@@ -5,8 +5,23 @@ from urllib.parse import quote
 import requests
 
 # ===================== 設定 =====================
-AMAZON_URL = "https://amzn.asia/d/05OyGt1S"
-AMAZON_NAME = "はむにぎり マスコット(Amazon)"
+# Amazonの商品ページ。("商品名", "URL") の形で追加する
+AMAZON_PAGES = [
+    ("はむにぎり マスコット おもち", "https://www.amazon.co.jp/dp/B0GC4MQL8N"),
+    ("はむにぎり マスコット きなこ", "https://www.amazon.co.jp/dp/B0GC1W2143"),
+    ("はむにぎり マスコット みたらし", "https://www.amazon.co.jp/dp/B0GC3H61ZX"),
+    ("はむにぎり マスコット ごまきち", "https://www.amazon.co.jp/dp/B0GC4J1BR4"),
+    ("はむにぎり マスコット おこめ", "https://www.amazon.co.jp/dp/B0HGR6RV1S"),
+    ("はむにぎり マスコット こむぎ", "https://www.amazon.co.jp/dp/B0HGRGW5BC"),
+    ("はむにぎり マスコット おそば", "https://www.amazon.co.jp/dp/B0HGQYPZS7"),
+    ("はむにぎり マスコット くろまめ", "https://www.amazon.co.jp/dp/B0HGQVPSFG"),
+    ("はむにぎり マスコットチャーム おもち", "https://www.amazon.co.jp/dp/B0HFZYPCV3"),
+    ("はむにぎり マスコットチャーム きなこ", "https://www.amazon.co.jp/dp/B0HG15T6SS"),
+    ("はむにぎり マスコットチャーム みたらし", "https://www.amazon.co.jp/dp/B0HFZVMCMT"),
+    ("はむにぎり マスコットチャーム ごまきち", "https://www.amazon.co.jp/dp/B0HG167W8G"),
+    # 従来から監視していたリンク(どの種類か未特定のため残す)
+    ("はむにぎり マスコット(Amazon・従来リンク)", "https://amzn.asia/d/05OyGt1S"),
+]
 
 LIV_JSON_URL = "https://livheart.jp/collections/hamunigiri/products.json?limit=250"
 LIV_PRODUCT_BASE = "https://livheart.jp/products/"
@@ -90,9 +105,9 @@ def watch_market(state, key, label, items):
 
 
 # ===================== Amazon =====================
-def check_amazon():
+def check_amazon(url):
     """戻り値: 'in'(買える) / 'out'(在庫切れ) / 'unknown'(判定できない)"""
-    r = requests.get(AMAZON_URL, headers=HEADERS, timeout=30, allow_redirects=True)
+    r = requests.get(url, headers=HEADERS, timeout=30, allow_redirects=True)
     html = r.text
     if r.status_code != 200:
         return "unknown"
@@ -106,12 +121,25 @@ def check_amazon():
 
 
 def watch_amazon(state):
-    status = check_amazon()
-    print("Amazon status:", status)
-    if status == "in" and state.get("amazon") != "in":
-        send_line(f"【入荷・在庫あり】{AMAZON_NAME}\n{AMAZON_URL}")
-    if status != "unknown":
-        state["amazon"] = status
+    prev = state.get("amazon")
+    if not isinstance(prev, dict):
+        prev = {}  # 旧形式(1件のみ)からの移行時は初回として扱う
+    cur = dict(prev)
+    msgs = []
+    for name, url in AMAZON_PAGES:
+        try:
+            status = check_amazon(url)
+        except Exception as e:
+            print(f"Amazon {name}: ERROR {e!r}")
+            continue
+        print(f"Amazon {name}: {status}")
+        if status == "in" and prev.get(url) != "in":
+            msgs.append(f"【Amazon 入荷・在庫あり】{name}\n{url}")
+        if status != "unknown":
+            cur[url] = status
+    if msgs:
+        send_line("\n\n".join(msgs[:10]))
+    state["amazon"] = cur
 
 
 # ===================== りぶはあと公式オンラインストア =====================
