@@ -1,5 +1,8 @@
 import json
 import os
+import random
+import re
+import time
 from urllib.parse import quote
 
 import requests
@@ -104,17 +107,35 @@ def watch_market(state, key, label, items):
 
 
 # ===================== Amazon =====================
-def check_amazon(url):
+AMAZON_BLOCK_WORDS = [
+    "ロボットではないことを確認",
+    "ロボットではありません",
+    "Robot Check",
+    "captcha",
+    "automated access",
+]
+AMAZON_OUT_WORDS = ["現在在庫切れです", "在庫切れ", "一時的に在庫切れ"]
+
+
+def check_amazon(name, url):
     """戻り値: 'in'(買える) / 'out'(在庫切れ) / 'unknown'(判定できない)"""
     r = requests.get(url, headers=HEADERS, timeout=30, allow_redirects=True)
     html = r.text
-    if r.status_code != 200:
+    low = html.lower()
+    m = re.search(r"<title[^>]*>(.*?)</title>", html, re.I | re.S)
+    title = re.sub(r"\s+", " ", m.group(1)).strip()[:120] if m else "(titleなし)"
+    blocked = [w for w in AMAZON_BLOCK_WORDS if w.lower() in low]
+    has_cart = 'id="add-to-cart-button"' in html
+    has_out = any(w in html for w in AMAZON_OUT_WORDS)
+    print(
+        f"Amazon {name}: HTTP {r.status_code} bytes={len(r.content)} "
+        f"title={title!r} block={blocked or '-'} cart={has_cart} out={has_out}"
+    )
+    if r.status_code != 200 or blocked:
         return "unknown"
-    if "captcha" in html.lower() or "ロボットではありません" in html:
-        return "unknown"
-    if 'id="add-to-cart-button"' in html:
+    if has_cart:
         return "in"
-    if "現在在庫切れです" in html or "在庫切れ" in html:
+    if has_out:
         return "out"
     return "unknown"
 
@@ -124,21 +145,40 @@ def watch_amazon(state):
     if not isinstance(prev, dict):
         prev = {}  # 旧形式(1件のみ)からの移行時は初回として扱う
     cur = dict(prev)
+    unknown_counts = state.get("amazon_unknown_counts", {})
     msgs = []
-    for name, url in AMAZON_PAGES:
+    blocked_names = []
+    for i, (name, url) in enumerate(AMAZON_PAGES):
+        if i:
+            time.sleep(random.uniform(2, 5))
         try:
-            status = check_amazon(url)
+            status = check_amazon(name, url)
         except Exception as e:
             print(f"Amazon {name}: ERROR {e!r}")
-            continue
+            status = "unknown"
         print(f"Amazon {name}: {status}")
         if status == "in" and prev.get(url) != "in":
             msgs.append(f"【Amazon 入荷・在庫あり】{name}\n{url}")
         if status != "unknown":
             cur[url] = status
+            unknown_counts[url] = 0
+        else:
+            unknown_counts[url] = unknown_counts.get(url, 0) + 1
+            if unknown_counts[url] >= 3:
+                blocked_names.append(name)
     if msgs:
         send_line("\n\n".join(msgs[:10]))
+    # ブロック検知通知: 連続3回以上の判定不能が初めて出たときだけ1回送る
+    if blocked_names and not state.get("amazon_block_notified"):
+        send_line(
+            "Amazonの監視がブロックされている可能性があります"
+            f"(判定不能が続いている対象: {len(blocked_names)}件)"
+        )
+        state["amazon_block_notified"] = True
+    elif not blocked_names:
+        state["amazon_block_notified"] = False
     state["amazon"] = cur
+    state["amazon_unknown_counts"] = unknown_counts
 
 
 # ===================== りぶはあと公式オンラインストア =====================
@@ -261,11 +301,16 @@ def watch_rakuten(state):
 
 
 # ===================== ヴィレッジヴァンガードオンライン =====================
-def check_page(url):
+def check_page(name, url):
     r = requests.get(url, headers=HEADERS, timeout=30, allow_redirects=True)
+    html = r.text
+    m = re.search(r"<title[^>]*>(.*?)</title>", html, re.I | re.S)
+    title = re.sub(r"\s+", " ", m.group(1)).strip()[:120] if m else "(titleなし)"
+    print(
+        f"VV {name}: HTTP {r.status_code} bytes={len(r.content)} title={title!r}"
+    )
     if r.status_code != 200:
         return "unknown"
-    html = r.text
     if any(w in html for w in VV_OUT_WORDS):
         return "out"
     if any(w in html for w in VV_IN_WORDS):
@@ -277,7 +322,7 @@ def watch_vv(state):
     prev = state.get("vv", {})
     cur = dict(prev)
     for name, url in VV_PAGES:
-        status = check_page(url)
+        status = check_page(name, url)
         print(f"VV {name}: {status}")
         if status == "in" and prev.get(url) != "in":
             send_line(f"【ヴィレヴァン 入荷・販売開始】{name}\n{url}")
