@@ -52,8 +52,8 @@ VV_OUT_WORDS = ["売り切れ", "SOLD OUT", "在庫なし", "受注終了", "販
 SEARCH_KEYWORD = "はむにぎり マスコット"
 MUST_WORDS = ["はむにぎり"]
 NG_WORDS = ["着せ替え", "洋服", "衣装", "ハンガー", "ケース", "ポーチ", "バッグ"]
-PRICE_MIN = 500
-PRICE_MAX = 2200
+PRICE_MIN = 0
+PRICE_MAX = 1000000
 
 STATE_FILE = "state.json"
 HEADERS = {
