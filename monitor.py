@@ -53,7 +53,7 @@ SEARCH_KEYWORD = "はむにぎり マスコット"
 MUST_WORDS = ["はむにぎり"]
 NG_WORDS = ["着せ替え", "洋服", "衣装", "ハンガー", "ケース", "ポーチ", "バッグ"]
 PRICE_MIN = 0
-PRICE_MAX = 1000000
+PRICE_MAX = 3000
 
 STATE_FILE = "state.json"
 HEADERS = {
