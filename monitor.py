@@ -4,129 +4,269 @@ from urllib.parse import quote
 
 import requests
 
+# ===================== 設定 =====================
 AMAZON_URL = "https://amzn.asia/d/05OyGt1S"
 AMAZON_NAME = "はむにぎり マスコット(Amazon)"
+
 LIV_JSON_URL = "https://livheart.jp/collections/hamunigiri/products.json?limit=250"
 LIV_PRODUCT_BASE = "https://livheart.jp/products/"
+
+YAHOO_URL = "https://shopping.yahooapis.jp/ShoppingWebService/V3/itemSearch"
+RAKUTEN_URL = "https://openapi.rakuten.co.jp/ichibams/api/IchibaItem/Search/20220601"
+
+VV_PAGES = [
+("はむにぎり マスコット きなこ", "https://vvstore.jp/products/detail/5057350"),
+("はむにぎり マスコット おもち", "https://vvstore.jp/products/detail/5057349"),
+("はむにぎり マスコット みたらし", "https://vvstore.jp/products/detail/5057351"),
+("はむにぎり マスコット ごまきち", "https://vvstore.jp/products/detail/5057352"),
+("はむにぎり マスコット おそば", "https://vvstore.jp/products/detail/5067762"),
+("はむにぎり マスコット こむぎ", "https://vvstore.jp/products/detail/5067761"),
+("はむにぎり マスコット くろまめ", "https://vvstore.jp/products/detail/5067759"),
+("はむにぎり マスコット おこめ", "https://vvstore.jp/products/detail/5067760"),
+("はむにぎり マスコットチャーム きなこ", "https://vvstore.jp/products/detail/5067756"),
+("はむにぎり マスコットチャーム おもち", "https://vvstore.jp/products/detail/5067755"),
+("はむにぎり マスコットチャーム みたらし", "https://vvstore.jp/products/detail/5067757"),
+("はむにぎり マスコットチャーム ごまきち", "https://vvstore.jp/products/detail/5067758"),
+]
+VV_IN_WORDS = ["カートに入れる", "カートへ入れる", "かごに入れる"]
+VV_OUT_WORDS = ["売り切れ", "SOLD OUT", "在庫なし", "受注終了", "販売終了"]
+
+SEARCH_KEYWORD = "はむにぎり マスコット"
+MUST_WORDS = ["はむにぎり"]
+NG_WORDS = ["着せ替え", "洋服", "衣装", "ハンガー", "ケース", "ポーチ", "バッグ"]
+PRICE_MIN = 500
+PRICE_MAX = 2200
+
 STATE_FILE = "state.json"
 HEADERS = {
-    "User-Agent": (
-        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) "
-        "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 "
-        "Mobile/15E148 Safari/604.1"
-    ),
-    "Accept-Language": "ja-JP,ja;q=0.9",
+"User-Agent": (
+"Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) "
+"AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 "
+"Mobile/15E148 Safari/604.1"
+),
+"Accept-Language": "ja-JP,ja;q=0.9",
 }
 
 
 def send_line(text):
-    r = requests.post(
-        "https://api.line.me/v2/bot/message/push",
-        headers={"Authorization": "Bearer " + os.environ["LINE_TOKEN"]},
-        json={
-            "to": os.environ["LINE_USER_ID"],
-            "messages": [{"type": "text", "text": text[:4900]}],
-        },
-        timeout=30,
-    )
-    print("LINE:", r.status_code, r.text)
-    r.raise_for_status()
+r = requests.post(
+"https://api.line.me/v2/bot/message/push",
+headers={"Authorization": "Bearer " + os.environ["LINE_TOKEN"]},
+json={
+"to": os.environ["LINE_USER_ID"],
+"messages": [{"type": "text", "text": text[:4900]}],
+},
+timeout=30,
+)
+print("LINE:", r.status_code, r.text)
+r.raise_for_status()
 
 
-# ---------- Amazon ----------
+def ok_item(title, price):
+if not all(w in title for w in MUST_WORDS):
+return False
+if any(w in title for w in NG_WORDS):
+return False
+return PRICE_MIN <= price <= PRICE_MAX
+
+
+def watch_market(state, key, label, items):
+if items is None:
+return
+prev = state.get(key)
+new = [v for k, v in items.items() if prev is None or k not in prev]
+if new:
+head = f"現在在庫あり" if prev is None else f"新しく買えるようになりました"
+body = "\n\n".join(
+f"{v['title']}\n{v['price']}円\n{v['url']}" for v in new[:10]
+)
+send_line(head + "\n" + body)
+state[key] = items
+
+
 def check_amazon():
-    """戻り値: 'in'(買える) / 'out'(在庫切れ) / 'unknown'(判定できない)"""
-    r = requests.get(AMAZON_URL, headers=HEADERS, timeout=30, allow_redirects=True)
-    html = r.text
-    if r.status_code != 200:
-        return "unknown"
-    if "captcha" in html.lower() or "ロボットではありません" in html:
-        return "unknown"
-    if 'id="add-to-cart-button"' in html:
-        return "in"
-    if "現在在庫切れです" in html or "在庫切れ" in html:
-        return "out"
-    return "unknown"
+r = requests.get(AMAZON_URL, headers=HEADERS, timeout=30, allow_redirects=True)
+html = r.text
+if r.status_code!= 200:
+return "unknown"
+if "captcha" in html.lower() or "ロボットではありません" in html:
+return "unknown"
+if 'id="add-to-cart-button"' in html:
+return "in"
+if "現在在庫切れです" in html or "在庫切れ" in html:
+return "out"
+return "unknown"
 
 
 def watch_amazon(state):
-    status = check_amazon()
-    print("Amazon status:", status)
-    if status == "in" and state.get("amazon") != "in":
-        send_line(f"【入荷・在庫あり】{AMAZON_NAME}\n{AMAZON_URL}")
-    if status != "unknown":
-        state["amazon"] = status
+status = check_amazon()
+print("Amazon status:", status)
+if status == "in" and state.get("amazon")!= "in":
+send_line(f"{AMAZON_NAME}\n{AMAZON_URL}")
+if status!= "unknown":
+state["amazon"] = status
 
 
-# ---------- りぶはあと公式オンラインストア ----------
 def check_livheart():
-    """はむにぎりの商品一覧を {handle: {title, available}} で返す。失敗したらNone"""
-    r = requests.get(LIV_JSON_URL, headers=HEADERS, timeout=30)
-    if r.status_code != 200:
-        return None
-    try:
-        data = r.json()
-    except ValueError:
-        return None
-    items = {}
-    for p in data.get("products", []):
-        items[p["handle"]] = {
-            "title": p["title"],
-            "available": any(v.get("available") for v in p.get("variants", [])),
-        }
-    return items
+r = requests.get(LIV_JSON_URL, headers=HEADERS, timeout=30)
+if r.status_code!= 200:
+return None
+try:
+data = r.json()
+except ValueError:
+return None
+items = {}
+for p in data.get("products", []):
+items[p["handle"]] = {
+"title": p["title"],
+"available": any(v.get("available") for v in p.get("variants", [])),
+}
+return items
 
 
 def product_url(handle):
-    return LIV_PRODUCT_BASE + quote(handle, safe="%")
+return LIV_PRODUCT_BASE + quote(handle, safe="%")
 
 
 def watch_livheart(state):
-    items = check_livheart()
-    print("LIVHEART items:", None if items is None else len(items))
-    if not items:
-        return
-    prev = state.get("livheart")
-    msgs = []
-    if prev is None:
-        avail = [
-            f"{v['title']}\n{product_url(h)}"
-            for h, v in items.items()
-            if v["available"]
-        ]
-        if avail:
-            msgs.append("【りぶはあと公式】現在在庫あり\n" + "\n\n".join(avail))
-    else:
-        for h, v in items.items():
-            if h not in prev:
-                msgs.append(f"【新商品】{v['title']}\n{product_url(h)}")
-            elif v["available"] and not prev[h]["available"]:
-                msgs.append(f"【入荷・在庫あり】{v['title']}\n{product_url(h)}")
-    if msgs:
-        send_line("\n\n".join(msgs))
-    state["livheart"] = items
+items = check_livheart()
+print("LIVHEART items:", None if items is None else len(items))
+if not items:
+return
+prev = state.get("livheart")
+msgs = []
+if prev is None:
+avail = [
+f"{v['title']}\n{product_url(h)}"
+for h, v in items.items()
+if v["available"]
+]
+if avail:
+msgs.append("現在在庫あり\n" + "\n\n".join(avail))
+else:
+for h, v in items.items():
+if h not in prev:
+msgs.append(f"{v['title']}\n{product_url(h)}")
+elif v["available"] and not prev[h]["available"]:
+msgs.append(f"{v['title']}\n{product_url(h)}")
+if msgs:
+send_line("\n\n".join(msgs))
+state["livheart"] = items
 
 
-# ---------- 実行 ----------
+def fetch_yahoo():
+appid = os.environ.get("YAHOO_APP_ID")
+if not appid:
+print("YAHOO: YAHOO_APP_ID が未設定のためスキップ")
+return None
+r = requests.get(
+YAHOO_URL,
+params={"appid": appid, "query": SEARCH_KEYWORD, "results": 50},
+timeout=30,
+)
+if r.status_code!= 200:
+print("YAHOO: エラー", r.status_code, r.text[:200])
+return None
+items = {}
+for h in r.json().get("hits", []):
+title = h.get("name", "")
+price = h.get("price", 0)
+url = h.get("url", "")
+if h.get("inStock", True) and url and ok_item(title, price):
+items[url] = {"title": title, "price": price, "url": url}
+print("YAHOO items:", len(items))
+return items
+
+
+def watch_yahoo(state):
+watch_market(state, "yahoo", "Yahoo!ショッピング", fetch_yahoo())
+
+
+def fetch_rakuten():
+app_id = os.environ.get("RAKUTEN_APP_ID")
+access_key = os.environ.get("RAKUTEN_ACCESS_KEY")
+if not app_id or not access_key:
+print("RAKUTEN: キーが未設定のためスキップ")
+return None
+origin = os.environ.get("RAKUTEN_ORIGIN") or "https://github.com"
+r = requests.get(
+RAKUTEN_URL,
+params={
+"applicationId": app_id,
+"keyword": SEARCH_KEYWORD,
+"hits": 30,
+"format": "json",
+"formatVersion": 2,
+},
+headers={
+"accessKey": access_key,
+"Referer": origin + "/",
+"Origin": origin,
+},
+timeout=30,
+)
+if r.status_code!= 200:
+print("RAKUTEN: エラー", r.status_code, r.text[:200])
+return None
+items = {}
+for it in r.json().get("Items", []):
+title = it.get("itemName", "")
+price = it.get("itemPrice", 0)
+url = it.get("itemUrl", "")
+if it.get("availability", 1) == 1 and url and ok_item(title, price):
+items[url] = {"title": title, "price": price, "url": url}
+print("RAKUTEN items:", len(items))
+return items
+
+
+def watch_rakuten(state):
+watch_market(state, "rakuten", "楽天市場", fetch_rakuten())
+
+
+def check_page(url):
+r = requests.get(url, headers=HEADERS, timeout=30, allow_redirects=True)
+if r.status_code!= 200:
+return "unknown"
+html = r.text
+if any(w in html for w in VV_OUT_WORDS):
+return "out"
+if any(w in html for w in VV_IN_WORDS):
+return "in"
+return "unknown"
+
+
+def watch_vv(state):
+prev = state.get("vv", {})
+cur = dict(prev)
+for name, url in VV_PAGES:
+status = check_page(url)
+print(f"VV {name}: {status}")
+if status == "in" and prev.get(url)!= "in":
+send_line(f"{name}\n{url}")
+if status!= "unknown":
+cur[url] = status
+state["vv"] = cur
+
+
 def main():
-    if os.environ.get("TEST") == "true":
-        send_line("テスト通知です。LINEにつながりました!")
-        return
+if os.environ.get("TEST") == "true":
+send_line("テスト通知です。LINEにつながりました!")
+return
 
-    state = {}
-    if os.path.exists(STATE_FILE):
-        with open(STATE_FILE) as f:
-            state = json.load(f)
+state = {}
+if os.path.exists(STATE_FILE):
+with open(STATE_FILE, encoding="utf-8") as f:
+state = json.load(f)
 
-    for fn in (watch_amazon, watch_livheart):
-        try:
-            fn(state)
-        except Exception as e:
-            print("ERROR in", fn.__name__, ":", repr(e))
+for fn in (watch_amazon, watch_livheart, watch_yahoo, watch_rakuten, watch_vv):
+try:
+fn(state)
+except Exception as e:
+print("ERROR in", fn.__name__, ":", repr(e))
 
-    with open(STATE_FILE, "w") as f:
-        json.dump(state, f, ensure_ascii=False)
+with open(STATE_FILE, "w", encoding="utf-8") as f:
+json.dump(state, f, ensure_ascii=False)
 
 
 if __name__ == "__main__":
-    main()
+main()
