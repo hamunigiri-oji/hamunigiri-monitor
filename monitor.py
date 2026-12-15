@@ -69,10 +69,9 @@ HEADERS = {
 # ===================== 共通 =====================
 def send_line(text):
     r = requests.post(
-        "https://api.line.me/v2/bot/message/push",
+        "https://api.line.me/v2/bot/message/broadcast",
         headers={"Authorization": "Bearer " + os.environ["LINE_TOKEN"]},
         json={
-            "to": os.environ["LINE_USER_ID"],
             "messages": [{"type": "text", "text": text[:4900]}],
         },
         timeout=30,
