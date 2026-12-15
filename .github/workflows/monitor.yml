@@ -1,0 +1,34 @@
+name: monitor
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "LINEテスト送信(true / false)"
+        default: "false"
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - run: python monitor.py
+        env:
+          LINE_TOKEN: ${{ secrets.LINE_TOKEN }}
+          LINE_USER_ID: ${{ secrets.LINE_USER_ID }}
+          TEST: ${{ github.event.inputs.test }}
+      - name: save state
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@example.com"
+          git add state.json || true
+          git diff --cached --quiet || (git commit -m "update state" && git push)
