@@ -168,15 +168,9 @@ def watch_amazon(state):
                 blocked_names.append(name)
     if msgs:
         send_line("\n\n".join(msgs[:10]))
-    # ブロック検知通知: 連続3回以上の判定不能が初めて出たときだけ1回送る
-    if blocked_names and not state.get("amazon_block_notified"):
-        send_line(
-            "Amazonの監視がブロックされている可能性があります"
-            f"(判定不能が続いている対象: {len(blocked_names)}件)"
-        )
-        state["amazon_block_notified"] = True
-    elif not blocked_names:
-        state["amazon_block_notified"] = False
+    # ブロック検知通知は無効化（2026-12-17: 状態保存の競合で重複送信が起きたため）
+    if blocked_names:
+        print(f"Amazon判定不能が続いている対象: {len(blocked_names)}件（通知は無効）")
     state["amazon"] = cur
     state["amazon_unknown_counts"] = unknown_counts
 
