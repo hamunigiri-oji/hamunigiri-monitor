@@ -45,7 +45,10 @@ VV_OUT_WORDS = ["売り切れ", "SOLD OUT", "在庫なし", "受注終了", "販
 
 # 個別に監視する商品ページ。("表示名", "URL", "通知ラベル") の形で追加する
 EXTRA_PAGES = [
+    ("はむにぎり マスコット おもち（楽天・セレジオーネ）", "https://item.rakuten.co.jp/fuseya-note/876-148/", "楽天市場"),
+    ("はむにぎり マスコット きなこ（楽天・セレジオーネ）", "https://item.rakuten.co.jp/fuseya-note/876-149/", "楽天市場"),
     ("はむにぎり マスコット おこめ（楽天・セレジオーネ）", "https://item.rakuten.co.jp/fuseya-note/876-203-00/", "楽天市場"),
+    ("はむにぎり マスコット おそば（楽天・セレジオーネ）", "https://item.rakuten.co.jp/fuseya-note/876-205/", "楽天市場"),
 ]
 
 # Yahoo!・楽天の検索条件(転売の高額出品や、着せ替え服などを除く)
