@@ -43,6 +43,11 @@ VV_PAGES = [
 VV_IN_WORDS = ["カートに入れる", "カートへ入れる", "かごに入れる"]
 VV_OUT_WORDS = ["売り切れ", "SOLD OUT", "在庫なし", "受注終了", "販売終了"]
 
+# 個別に監視する商品ページ。("表示名", "URL", "通知ラベル") の形で追加する
+EXTRA_PAGES = [
+    ("はむにぎり マスコット おこめ（楽天・セレジオーネ）", "https://item.rakuten.co.jp/fuseya-note/876-203-00/", "楽天市場"),
+]
+
 # Yahoo!・楽天の検索条件(転売の高額出品や、着せ替え服などを除く)
 SEARCH_KEYWORD = "はむにぎり マスコット りぶはあと"
 MUST_WORDS = ["はむにぎり"]
@@ -323,6 +328,24 @@ def watch_vv(state):
     state["vv"] = cur
 
 
+# ===================== 個別商品ページ =====================
+def watch_extra(state):
+    prev = state.get("extra", {})
+    cur = dict(prev)
+    for name, url, label in EXTRA_PAGES:
+        try:
+            status = check_page(name, url)
+        except Exception as e:
+            print(f"EXTRA {name}: ERROR {e!r}")
+            status = "unknown"
+        print(f"EXTRA {name}: {status}")
+        if status == "in" and prev.get(url) != "in":
+            send_line(f"【{label} 入荷・販売開始】{name}\n{url}")
+        if status != "unknown":
+            cur[url] = status
+    state["extra"] = cur
+
+
 # ===================== 実行 =====================
 def main():
     if os.environ.get("TEST") == "true":
@@ -334,7 +357,7 @@ def main():
         with open(STATE_FILE, encoding="utf-8") as f:
             state = json.load(f)
 
-    for fn in (watch_amazon, watch_livheart, watch_yahoo, watch_rakuten, watch_vv):
+    for fn in (watch_amazon, watch_livheart, watch_yahoo, watch_rakuten, watch_vv, watch_extra):
         try:
             fn(state)
         except Exception as e:
