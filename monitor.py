@@ -3,6 +3,7 @@ import os
 import random
 import re
 import time
+from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 
 import requests
@@ -345,6 +346,12 @@ def watch_extra(state):
 
 # ===================== 実行 =====================
 def main():
+    # 夜間（22時〜翌7時JST）は監視しない（2026-12-17 user指示）
+    jst = timezone(timedelta(hours=9))
+    hour = datetime.now(jst).hour
+    if hour >= 22 or hour < 7:
+        print(f"夜間のためスキップ（JST {hour}時）")
+        return
     if os.environ.get("TEST") == "true":
         send_line("テスト通知です。LINEにつながりました!")
         return
