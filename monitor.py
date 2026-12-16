@@ -18,10 +18,6 @@ AMAZON_PAGES = [
     ("はむにぎり マスコット こむぎ", "https://www.amazon.co.jp/dp/B0HGRGW5BC"),
     ("はむにぎり マスコット おそば", "https://www.amazon.co.jp/dp/B0HGQYPZS7"),
     ("はむにぎり マスコット くろまめ", "https://www.amazon.co.jp/dp/B0HGQVPSFG"),
-    ("はむにぎり マスコットチャーム おもち", "https://www.amazon.co.jp/dp/B0HFZYPCV3"),
-    ("はむにぎり マスコットチャーム きなこ", "https://www.amazon.co.jp/dp/B0HG15T6SS"),
-    ("はむにぎり マスコットチャーム みたらし", "https://www.amazon.co.jp/dp/B0HFZVMCMT"),
-    ("はむにぎり マスコットチャーム ごまきち", "https://www.amazon.co.jp/dp/B0HG167W8G"),
     # 従来から監視していたリンク(どの種類か未特定のため残す)
     ("はむにぎり マスコット(Amazon・従来リンク)", "https://amzn.asia/d/05OyGt1S"),
 ]
@@ -43,10 +39,6 @@ VV_PAGES = [
     ("はむにぎり マスコット こむぎ", "https://vvstore.jp/products/detail/5067761"),
     ("はむにぎり マスコット くろまめ", "https://vvstore.jp/products/detail/5067759"),
     ("はむにぎり マスコット おこめ", "https://vvstore.jp/products/detail/5067760"),
-    ("はむにぎり マスコットチャーム きなこ", "https://vvstore.jp/products/detail/5067756"),
-    ("はむにぎり マスコットチャーム おもち", "https://vvstore.jp/products/detail/5067755"),
-    ("はむにぎり マスコットチャーム みたらし", "https://vvstore.jp/products/detail/5067757"),
-    ("はむにぎり マスコットチャーム ごまきち", "https://vvstore.jp/products/detail/5067758"),
 ]
 VV_IN_WORDS = ["カートに入れる", "カートへ入れる", "かごに入れる"]
 VV_OUT_WORDS = ["売り切れ", "SOLD OUT", "在庫なし", "受注終了", "販売終了"]
@@ -54,7 +46,7 @@ VV_OUT_WORDS = ["売り切れ", "SOLD OUT", "在庫なし", "受注終了", "販
 # Yahoo!・楽天の検索条件(転売の高額出品や、着せ替え服などを除く)
 SEARCH_KEYWORD = "はむにぎり マスコット"
 MUST_WORDS = ["はむにぎり"]
-NG_WORDS = ["着せ替え", "洋服", "衣装", "ハンガー", "ケース", "ポーチ", "バッグ"]
+NG_WORDS = ["チャーム", "着せ替え", "洋服", "衣装", "ハンガー", "ケース", "ポーチ", "バッグ"]
 PRICE_MIN = 0
 PRICE_MAX = 3000
 
