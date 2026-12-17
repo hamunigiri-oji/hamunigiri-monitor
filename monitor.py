@@ -50,6 +50,9 @@ EXTRA_PAGES = [
     ("はむにぎり マスコット きなこ（楽天・セレジオーネ）", "https://item.rakuten.co.jp/fuseya-note/876-149/", "楽天市場"),
     ("はむにぎり マスコット おこめ（楽天・セレジオーネ）", "https://item.rakuten.co.jp/fuseya-note/876-203-00/", "楽天市場"),
     ("はむにぎり マスコット おそば（楽天・セレジオーネ）", "https://item.rakuten.co.jp/fuseya-note/876-205/", "楽天市場"),
+    ("はむにぎり マスコット（楽天・MakeMerry ¥1,760）", "https://item.rakuten.co.jp/makemerry/89010/", "楽天市場"),
+    ("はむにぎり マスコット（楽天・SAYA collection ¥1,760）", "https://item.rakuten.co.jp/sayacollection/hamunigiri0001/", "楽天市場"),
+    ("はむにぎり マスコット（楽天・プラスマート ¥1,760）", "https://item.rakuten.co.jp/plusmart/v4523251046208/", "楽天市場"),
 ]
 
 # Yahoo!・楽天の検索条件(転売の高額出品や、着せ替え服などを除く)
