@@ -349,7 +349,7 @@ def watch_extra(state):
 
 
 # ===================== 実行 =====================
-def main():
+def run_once():
     # 夜間（22時〜翌7時JST）は監視しない（2026-12-17 user指示）
     jst = timezone(timedelta(hours=9))
     hour = datetime.now(jst).hour
@@ -373,6 +373,19 @@ def main():
 
     with open(STATE_FILE, "w", encoding="utf-8") as f:
         json.dump(state, f, ensure_ascii=False)
+
+
+def main():
+    loops = int(os.environ.get("LOOP_COUNT", "2"))
+    interval = int(os.environ.get("LOOP_INTERVAL_SECONDS", "120"))
+    for i in range(loops):
+        started = time.monotonic()
+        run_once()
+        if i + 1 < loops:
+            wait = interval - (time.monotonic() - started)
+            if wait > 0:
+                print(f"次回まで{wait:.0f}秒待機")
+                time.sleep(wait)
 
 
 if __name__ == "__main__":
